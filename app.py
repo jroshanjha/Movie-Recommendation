@@ -88,16 +88,15 @@
 #                     )
 #                     st.caption(row["overview"])
 
-import os
+import base64
+import hashlib
+import html
 import pandas as pd
 import plotly.express as px
-import requests
 import streamlit as st
 from recommender import MovieRecommenderEngine
 
 st.set_page_config(page_title="Semantic Movie Recommender", page_icon="🎬", layout="wide")
-
-TMDB_API_KEY = os.getenv("TMDB_API_KEY") or st.secrets.get("TMDB_API_KEY", None)
 
 @st.cache_resource
 def get_engine():
@@ -111,34 +110,56 @@ def get_metadata():
     langs = sorted(engine.df["original_language"].dropna().unique().tolist())
     return titles, langs
 
-@st.cache_data(ttl=86400)
-def fetch_poster_url(tmdb_id: int) -> str | None:
-    if not TMDB_API_KEY:
-        return None
-    try:
-        resp = requests.get(
-            f"https://themoviedb.org{tmdb_id}",
-            params={"api_key": TMDB_API_KEY},
-            timeout=3,
-        )
-        if resp.status_code == 200:
-            path = resp.json().get("poster_path")
-            if path:
-                return f"https://tmdb.org{path}"
-    except requests.RequestException:
-        pass
-    return None
+def make_poster_svg(title: str, year: int, lang: str, rating: float) -> str:
+    """Generates a sleek, deterministic gradient SVG poster card with zero external APIs."""
+    palettes = [
+        ("#1e3c72", "#2a5298"),  # Deep Cinema Blue
+        ("#42275a", "#734b6d"),  # Royal Twilight Purple
+        ("#134e5e", "#71b280"),  # Emerald Teal
+        ("#8e0e00", "#1f1c18"),  # Crimson Noir
+        ("#232526", "#414345"),  # Slate Charcoal
+        ("#3a1c71", "#d76d77"),  # Sunset Neon
+    ]
+    idx = int(hashlib.md5(title.encode("utf-8")).hexdigest(), 16) % len(palettes)
+    c1, c2 = palettes[idx]
+
+    safe_title = html.escape(title if len(title) <= 34 else title[:31] + "...")
+    year_str = str(year) if year and year > 0 else "N/A"
+    lang_str = html.escape(lang.upper())
+
+    svg = f"""
+    <svg xmlns="http://w3.org" width="400" height="220" viewBox="0 0 400 220">
+      <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="{c1}" />
+          <stop offset="100%" stop-color="{c2}" />
+        </linearGradient>
+      </defs>
+      <rect width="400" height="220" rx="12" fill="url(#bg)" />
+      <circle cx="360" cy="40" r="70" fill="rgba(255,255,255,0.06)" />
+      <circle cx="40" cy="190" r="90" fill="rgba(255,255,255,0.05)" />
+      <rect x="20" y="20" width="54" height="26" rx="6" fill="rgba(0,0,0,0.45)" />
+      <text x="47" y="38" font-family="sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">{lang_str}</text>
+      <rect x="316" y="20" width="64" height="26" rx="6" fill="rgba(255,215,0,0.2)" />
+      <text x="348" y="38" font-family="sans-serif" font-size="13" font-weight="bold" fill="#ffd700" text-anchor="middle">★ {rating:.1f}</text>
+      <text x="20" y="155" font-family="sans-serif" font-size="19" font-weight="bold" fill="#ffffff">{safe_title}</text>
+      <text x="20" y="182" font-family="sans-serif" font-size="14" fill="rgba(255,255,255,0.75)">Released: {year_str}</text>
+    </svg>
+    """.strip()
+
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("utf-8")
+    return f"data:image/svg+xml;base64,{b64}"
 
 all_titles, available_langs = get_metadata()
 
-# --- Header & KPI Summary ---
+# --- Header & KPI Strip ---
 st.title("🎬 Semantic Movie & Mood Recommender")
-st.markdown("Discover movies by blending **favorite films** and **natural-language mood prompts** using FAISS + Cross-Encoder re-ranking.")
+st.markdown("Discover films by blending **favorite movies** and **natural-language mood prompts** using FAISS + Cross-Encoder re-ranking.")
 
 m1, m2, m3 = st.columns(3)
 m1.metric("Catalog Size", f"{len(engine.df):,} movies")
 m2.metric("Languages Covered", f"{len(available_langs)}")
-m3.metric("Retrieval Engine", "FAISS + MiniLM Cross-Encoder")
+m3.metric("Retrieval Architecture", "FAISS + MiniLM Cross-Encoder")
 
 st.divider()
 
@@ -201,7 +222,7 @@ if st.button("✨ Generate Recommendations", type="primary", use_container_width
                 "🌌 Rating vs. Popularity Map",
             ])
 
-            # --- TAB 1: Visual Poster Grid ---
+            # --- TAB 1: Custom SVG Poster Cards ---
             with tab_cards:
                 cols_per_row = 4
                 for i in range(0, len(recs), cols_per_row):
@@ -209,20 +230,28 @@ if st.button("✨ Generate Recommendations", type="primary", use_container_width
                     for col, movie in zip(row_cols, recs[i : i + cols_per_row]):
                         with col:
                             with st.container(border=True):
-                                poster = fetch_poster_url(movie["id"])
-                                if poster:
-                                    st.image(poster, use_container_width=True)
-                                st.markdown(f"**{movie['title']}** ({movie['release_year']})")
-                                st.caption(
-                                    f"⭐ **{movie['vote_average']:.1f}** ({movie['vote_count']:,} votes) · "
-                                    f"🌐 `{movie['original_language'].upper()}`"
+                                poster_uri = make_poster_svg(
+                                    movie["title"],
+                                    movie["release_year"],
+                                    movie["original_language"],
+                                    movie["vote_average"],
                                 )
+                                st.image(poster_uri, use_container_width=True)
+                                st.caption(f"🗳️ {movie['vote_count']:,} votes")
                                 st.progress(
                                     min(float(movie["final_score"]), 1.0),
                                     text=f"Match Score: {movie['final_score']:.2f}",
                                 )
                                 with st.expander("Plot Summary"):
                                     st.write(movie["overview"] or "No overview available.")
+
+                csv_bytes = results_df.drop(columns=["overview"]).to_csv(index=False).encode("utf-8")
+                st.download_button(
+                    "⬇️ Download Watchlist (CSV)",
+                    data=csv_bytes,
+                    file_name="recommended_watchlist.csv",
+                    mime="text/csv",
+                )
 
             # --- TAB 2: Score Comparison Bar Chart ---
             with tab_scores:
@@ -272,10 +301,10 @@ if st.button("✨ Generate Recommendations", type="primary", use_container_width
             # --- TAB 3: Rating vs Popularity Scatter ---
             with tab_explore:
                 st.subheader("Where Your Recommendations Sit in the Catalog")
-                sample_bg = engine.df[engine.df["vote_count"] >= min_votes].sample(
-                    n=min(1500, len(engine.df[engine.df["vote_count"] >= min_votes])),
-                    random_state=42,
-                )[["title", "vote_average", "vote_count", "original_language"]].copy()
+                pool = engine.df[engine.df["vote_count"] >= min_votes]
+                sample_bg = pool.sample(n=min(1500, len(pool)), random_state=42)[
+                    ["title", "vote_average", "vote_count", "original_language"]
+                ].copy()
                 sample_bg["Group"] = "Catalog Baseline"
 
                 fg = results_df[["title", "vote_average", "vote_count", "original_language"]].copy()
@@ -293,13 +322,13 @@ if st.button("✨ Generate Recommendations", type="primary", use_container_width
                     log_x=True,
                     size=[14 if g == "Recommended Pick" else 5 for g in plot_df["Group"]],
                     color_discrete_map={
-                        "Catalog Baseline": "rgba(150, 150, 150, 0.35)",
-                        "Recommended Pick": "#FF4B4B",
+                    "Catalog Baseline": "rgba(150, 150, 150, 0.35)",
+                    "Recommended Pick": "#FF4B4B",
                     },
                     labels={
-                        "vote_count": "Vote Count (Log Scale)",
-                        "vote_average": "TMDB Rating (0–10)",
+                    "vote_count": "Vote Count (Log Scale)",
+                    "vote_average": "Rating (0–10)",
                     },
                     height=500,
-                )
+                    )
                 st.plotly_chart(fig_scatter, use_container_width=True)
