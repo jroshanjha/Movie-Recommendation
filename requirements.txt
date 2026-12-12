@@ -26,4 +26,5 @@ redis>=5.2.1
 streamlit>=1.41.1
 requests>=2.32.3
 mlflow>=2.19.0
+prometheus-client
 

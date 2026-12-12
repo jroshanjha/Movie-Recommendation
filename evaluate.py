@@ -6,15 +6,12 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 
-
 def recall_at_k(recommended_titles: list[str], relevant_titles: set[str], k: int) -> float:
     if not relevant_titles:
         return 0.0
     top_k = {t.lower() for t in recommended_titles[:k]}
     rel_lower = {t.lower() for t in relevant_titles}
     return len(top_k & rel_lower) / len(rel_lower)
-
-
 def ndcg_at_k(recommended_titles: list[str], relevant_titles: set[str], k: int) -> float:
     rel_lower = {t.lower() for t in relevant_titles}
     dcg = sum(
@@ -25,8 +22,6 @@ def ndcg_at_k(recommended_titles: list[str], relevant_titles: set[str], k: int) 
     ideal_hits = min(len(rel_lower), k)
     idcg = sum(1.0 / np.log2(r + 1) for r in range(1, ideal_hits + 1))
     return dcg / idcg if idcg > 0 else 0.0 
-
-
 def generate_silver_eval_cases(df: pd.DataFrame, max_cases: int = 500, seed: int = 42) -> list[dict]:
     """
     Automatically generates up to `max_cases` evaluation queries from the catalog:
@@ -94,10 +89,9 @@ def generate_silver_eval_cases(df: pd.DataFrame, max_cases: int = 500, seed: int
 
     return cases[:max_cases]
 
-
 def run_mlflow_experiment(
     k: int = 10,
-    max_cases: int = 500,
+    max_cases: int = 500,  # 500
     quality_weights: list[float] = [0.0, 0.25],
     min_ndcg_threshold: float = 0.15,
 ):
@@ -105,9 +99,7 @@ def run_mlflow_experiment(
     engine = MovieRecommenderEngine()
     eval_cases = generate_silver_eval_cases(engine.df, max_cases=max_cases)
     print(f"Generated {len(eval_cases)} automated evaluation queries.")
-
     best_reranked_ndcg = 0.0
-
     for use_reranker in [False, True]:
         for qw in quality_weights:
             run_name = f"{'rerank' if use_reranker else 'faiss_only'}_qw_{qw}"
@@ -121,7 +113,6 @@ def run_mlflow_experiment(
                     "top_k": k,
                     "num_eval_queries": len(eval_cases),
                 })
-
                 recalls, ndcgs = [], []
                 for case in eval_cases:
                     recs = engine.recommend(
@@ -135,17 +126,13 @@ def run_mlflow_experiment(
                     rec_titles = [r["title"] for r in recs]
                     recalls.append(recall_at_k(rec_titles, case["relevant"], k))
                     ndcgs.append(ndcg_at_k(rec_titles, case["relevant"], k))
-
                 mean_recall = float(np.mean(recalls))
                 mean_ndcg = float(np.mean(ndcgs))
-
                 mlflow.log_metrics({
                     f"recall_at_{k}": round(mean_recall, 4),
                     f"ndcg_at_{k}": round(mean_ndcg, 4),
                 })
-
                 print(f"[{run_name}] Recall@{k}: {mean_recall:.4f} | NDCG@{k}: {mean_ndcg:.4f}")
-
                 if use_reranker and mean_ndcg > best_reranked_ndcg:
                     best_reranked_ndcg = mean_ndcg
 
@@ -154,7 +141,6 @@ def run_mlflow_experiment(
         raise RuntimeError(
             f"Quality gate failed: best NDCG@{k} ({best_reranked_ndcg:.4f}) < {min_ndcg_threshold}"
         )
-        
 # Curated evaluation benchmark: (query_input, expected_relevant_titles)
 EVAL_CASES = [
     {
@@ -173,7 +159,6 @@ EVAL_CASES = [
         "relevant": {"Burning", "Snowpiercer", "The Handmaiden", "Shoplifters", "Knives Out"},
     },
 ]
-
 
 def run_benchmark(k: int = 10):
     engine = MovieRecommenderEngine()
@@ -197,10 +182,11 @@ def run_benchmark(k: int = 10):
         print(f"Mean Recall@{k}: {np.mean(recalls):.4f}")
         print(f"Mean NDCG@{k}:   {np.mean(ndcgs):.4f}\n")
 
-
 # if __name__ == "__main__":
 #     run_benchmark(k=10)
     
 if __name__ == "__main__":
+    run_benchmark(k=10)
     run_mlflow_experiment(k=10, max_cases=500, quality_weights=[0.0, 0.25])
     
+# max_cases = 500

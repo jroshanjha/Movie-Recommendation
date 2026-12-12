@@ -65,5 +65,14 @@ Automated Evaluation (evaluate.py) with Recall@K & NDCG@K
 To measure how much the Cross-Encoder re-ranker improves ranking quality over raw Bi-Encoder + FAISS retrieval, run a leave-one-out / franchise & theme benchmark (evaluate.py) using Recall@K (did a relevant movie appear in the top K?) and NDCG@K (did relevant movies appear near the very top, rank 1–3, rather than rank 9–10?).
 
 
+# 1. Run the evaluation benchmark (logs all metrics & parameters to a local ./mlruns folder)
 python evaluate.py
+
+# 2. Start the MLflow web dashboard
 mlflow ui --port 5000
+
+# Viewing the Dashboard on a Web Page
+
+1. Wait until the terminal prints Uvicorn running on http://127.0.0.1:5000 (or Listening at: http://127.0.0.1:5000).
+2. Open your web browser (Chrome/Edge) and go to:
+http://localhost:5000 (or http://127.0.0.1:5000)
