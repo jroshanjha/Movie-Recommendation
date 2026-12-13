@@ -4,13 +4,13 @@ A two-stage, production-ready Semantic Movie Recommendation System that blends u
 
 # 🚀 Key Features
 
-- • Two-Stage Retrieval & Re-Ranking Architecture:
-	• Stage 1 (Candidate Retrieval): Encodes movie titles, languages, and plot overviews into 384-dimensional L2-normalized vectors (all-MiniLM-L6-v2) indexed in FAISS for sub-millisecond similarity search.
-	• Stage 2 (Precision Re-Ranking): Scores the top 50 filtered candidates pairwise using a Cross-Encoder (ms-marco-MiniLM-L-6-v2) for deep semantic plot alignment.
-- • Hybrid Taste + Mood Queries: Combines multi-movie user profile vectors with free-text mood prompts (e.g., "mind-bending time loop thriller") in a unified embedding space.
-- • Bayesian Quality Calibration: Applies IMDb's Bayesian weighted rating formula to prevent low-vote outliers from outranking critically acclaimed films.
-- • Interactive Analytics & UI: Built with Streamlit and Plotly, featuring dynamic SVG poster cards, multi-stage score breakdown charts, catalog scatter maps, and CSV watchlist exports.
-- • Production MLOps & Observability: Includes a FastAPI REST endpoint with Redis caching, deterministic A/B traffic splitting, Prometheus + Grafana monitoring, MLflow experiment tracking, and GitHub Actions CI/CD.
+1. • Two-Stage Retrieval & Re-Ranking Architecture:
+- 	• Stage 1 (Candidate Retrieval): Encodes movie titles, languages, and plot overviews into 384-dimensional L2-normalized vectors (all-MiniLM-L6-v2) indexed in FAISS for sub-millisecond similarity search.
+- 	• Stage 2 (Precision Re-Ranking): Scores the top 50 filtered candidates pairwise using a Cross-Encoder (ms-marco-MiniLM-L-6-v2) for deep semantic plot alignment.
+2. • Hybrid Taste + Mood Queries: Combines multi-movie user profile vectors with free-text mood prompts (e.g., "mind-bending time loop thriller") in a unified embedding space.
+3. • Bayesian Quality Calibration: Applies IMDb's Bayesian weighted rating formula to prevent low-vote outliers from outranking critically acclaimed films.
+4. • Interactive Analytics & UI: Built with Streamlit and Plotly, featuring dynamic SVG poster cards, multi-stage score breakdown charts, catalog scatter maps, and CSV watchlist exports.
+5. • Production MLOps & Observability: Includes a FastAPI REST endpoint with Redis caching, deterministic A/B traffic splitting, Prometheus + Grafana monitoring, MLflow experiment tracking, and GitHub Actions CI/CD.
 
 # 📊 Offline Evaluation Results
 
@@ -37,10 +37,10 @@ Download diagram SVG
 # ⚙️ Quickstart (Local Setup)
 
 1. Clone the repository & install dependencies:bash
-git clone https://github.com/tech_jroshan/movie-recommendation-system.git
-cd movie-recommendation-system
-pip install -r requirements.txt
-Use code with caution.
+- git clone https://github.com/tech_jroshan/movie-recommendation-system.git
+- cd movie-recommendation-system
+- pip install -r requirements.txt
+- Use code with caution.
 
 2. Build embeddings & FAISS index (one-time setup):bash
 python build_index.py
@@ -55,10 +55,10 @@ Use code with caution.
 docker compose up --build -d
 Use code with caution.
 
-	• Streamlit UI: http://localhost:8501
-	• FastAPI Docs: http://localhost:8000/docs
-	• MLflow UI: mlflow ui --port 5000 → http://localhost:5000
-	• Grafana Dashboard: http://localhost:3000
+- • Streamlit UI: http://localhost:8501
+- 	• FastAPI Docs: http://localhost:8000/docs
+- 	• MLflow UI: mlflow ui --port 5000 → http://localhost:5000
+-	• Grafana Dashboard: http://localhost:3000
 
 # 🛠️ Tech Stack
 
