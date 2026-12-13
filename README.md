@@ -30,30 +30,36 @@ Automated silver-standard benchmark across 500 queries achieved 0.3654 Recall@10
 
 # 🏗️ Project Structure
 
-Show Code
+```
+├── build_index.py          # Data cleaning, Bayesian rating calculation, & embedding generation
+├── build_faiss.py          # Builds exact (FlatIP) or clustered (IVFFlat) FAISS vector index
+├── recommender.py          # Core two-stage retrieval + Cross-Encoder re-ranking engine
+├── api.py                  # FastAPI REST service with Redis caching, A/B testing & Prometheus metrics
+├── app.py                  # Self-contained Streamlit web app with custom SVG cards & Plotly charts
+├── evaluate.py             # Automated Recall@K / NDCG@K evaluation & MLflow experiment logging
+├── docker-compose.yml      # Multi-container orchestration (FastAPI, Streamlit, Redis, Prometheus, Grafana)
+├── Dockerfile              # Lightweight CPU-PyTorch production container
+└── .github/workflows/      # Automated CI/CD evaluation quality gate & Docker image build
 
-Download diagram SVG
-
+```
 # ⚙️ Quickstart (Local Setup)
 
 1. Clone the repository & install dependencies:bash
 - git clone https://github.com/tech_jroshan/movie-recommendation-system.git
 - cd movie-recommendation-system
 - pip install -r requirements.txt
-- Use code with caution.
+
 
 2. Build embeddings & FAISS index (one-time setup):bash
-python build_index.py
-python build_faiss.py
-Use code with caution.
+- python build_index.py
+- python build_faiss.py
 
 3. Launch the Streamlit Web App:bash
-streamlit run app.py
-Use code with caution.
+- streamlit run app.py
+
 
 4. Run the Full Production Stack (FastAPI + Redis + Prometheus + Grafana):bash
 docker compose up --build -d
-Use code with caution.
 
 - • Streamlit UI: http://localhost:8501
 - 	• FastAPI Docs: http://localhost:8000/docs
