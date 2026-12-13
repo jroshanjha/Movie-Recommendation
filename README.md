@@ -73,3 +73,24 @@ docker compose up --build -d
 - • Backend & Caching: FastAPI, Uvicorn, Pydantic, Redis
 - • Frontend & Visualization: Streamlit, Plotly, Custom SVG Generation
 - • MLOps & DevOps: MLflow, Docker, Docker Compose, Prometheus, Grafana, GitHub Actions
+
+
+# Tips for Interviews When Discussing This Project
+
+- • Why two stages (Bi-Encoder + Cross-Encoder)? Explain the latency-accuracy trade-off: a Cross-Encoder is too slow to run on 500,000 movies directly (O(N) forward passes per query), so FAISS narrows the catalog to the top 50 candidates in milliseconds, and the Cross-Encoder re-ranks only those 50 pairs for sharp precision.
+
+- • Why Bayesian Weighted Rating? Raw ratings get skewed by movies with 1–5 votes; blending vote_average and vote_count against the dataset baseline mean pulls low-sample outliers toward the global mean while rewarding well-voted hits.
+
+
+## Semantic Movie & Mood Recommendation System | Python, PyTorch, FAISS, Sentence-Transformers, FastAPI, Streamlit, Docker
+
+- • Engineered a two-stage hybrid recommendation engine combining dense embeddings (all-MiniLM-L6-v2) and FAISS vector search with a Cross-Encoder (ms-marco-MiniLM) re-ranker and IMDb Bayesian weighted ratings, boosting Recall@10 by +50% and NDCG@10 by +30.6% over bi-encoder baselines.
+- • Built a unified query pipeline supporting multi-movie user taste profiles alongside free-text natural-language mood prompts, reducing duplicate-title lookup bugs and optimizing inference latency via L2-normalized vector operations.
+- • Deployed an end-to-end containerized stack using FastAPI, Redis query caching, Streamlit + Plotly interactive analytics, MLflow experiment tracking, and Prometheus/Grafana A/B traffic monitoring via Docker Compose.
+
+## Two-Stage Semantic Movie Recommender & MLOps Pipeline | Python, FAISS, Sentence-Transformers, FastAPI, Redis, MLflow, Docker
+
+- • Architected a scalable retrieval and re-ranking pipeline using FAISS (IndexFlatIP/IVFFlat) and SentenceTransformers to generate personalized recommendations from user movie histories and free-text mood descriptions.
+- • Improved top-10 ranking relevance (+30.6% NDCG@10, +50.0% Recall@10) by re-ranking top-50 semantic candidates with a Cross-Encoder and blending relevance scores with Bayesian vote-weighted ratings.
+- • Developed an automated 500-query silver-standard evaluation harness in MLflow integrated into GitHub Actions CI/CD as a deployment quality gate.
+- • Containerized the FastAPI REST API and Streamlit dashboard with Redis caching, deterministic A/B traffic splitting, and Prometheus/Grafana latency and cache-hit observability.
